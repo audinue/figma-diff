@@ -3,6 +3,7 @@ import { CachedFigmaAPI } from "../src/infra/cached-figma-api";
 import { InMemoryCacheStorage } from "../src/infra/in-memory-cache-storage";
 import type {
   FigmaAPI,
+  GetCommentsResponse,
   GetFileOptions,
   GetFileResponse,
   GetFileVersionsResponse,
@@ -29,9 +30,9 @@ function fileResponse(version: string, depth = 3): GetFileResponse {
   } as GetFileResponse;
 }
 
-function versionsResponse(): GetFileVersionsResponse {
+function versionsResponse(ids: string[] = []): GetFileVersionsResponse {
   return {
-    versions: [],
+    versions: ids.map((id) => ({ id })),
     pagination: {},
   } as GetFileVersionsResponse;
 }
@@ -40,6 +41,7 @@ class CountingFigmaAPI implements FigmaAPI {
   fileCalls = 0;
   versionsCalls = 0;
   fileOptions: GetFileOptions[] = [];
+  versionIds: string[] = [];
 
   async getFile(options: GetFileOptions): Promise<GetFileResponse> {
     this.fileCalls += 1;
@@ -49,7 +51,14 @@ class CountingFigmaAPI implements FigmaAPI {
 
   async getFileVersions(): Promise<GetFileVersionsResponse> {
     this.versionsCalls += 1;
-    return versionsResponse();
+    return versionsResponse(this.versionIds);
+  }
+
+  commentsCalls = 0;
+
+  async getComments(): Promise<GetCommentsResponse> {
+    this.commentsCalls += 1;
+    return { comments: [] };
   }
 }
 
@@ -111,6 +120,35 @@ describe("CachedFigmaAPI", () => {
 
     expect(figmaAPI.fileCalls).toBe(1);
     expect(figmaAPI.versionsCalls).toBe(2);
+  });
+
+  test("refetches current file when latest version changes", async () => {
+    const figmaAPI = new CountingFigmaAPI();
+    const cachedAPI = new CachedFigmaAPI(new InMemoryCacheStorage(), figmaAPI);
+
+    figmaAPI.versionIds = ["1"];
+    await cachedAPI.getFile({ depth: 3 });
+    await cachedAPI.getFile({ depth: 3 });
+    expect(figmaAPI.fileCalls).toBe(1);
+
+    figmaAPI.versionIds = ["2", "1"];
+    await cachedAPI.clearFileVersionsCache();
+    await cachedAPI.getFile({ depth: 3 });
+    await cachedAPI.getFile({ depth: 3 });
+    expect(figmaAPI.fileCalls).toBe(2);
+  });
+
+  test("caches comments and clears them with versions", async () => {
+    const figmaAPI = new CountingFigmaAPI();
+    const cachedAPI = new CachedFigmaAPI(new InMemoryCacheStorage(), figmaAPI);
+
+    await cachedAPI.getComments();
+    await cachedAPI.getComments();
+    expect(figmaAPI.commentsCalls).toBe(1);
+
+    await cachedAPI.clearFileVersionsCache();
+    await cachedAPI.getComments();
+    expect(figmaAPI.commentsCalls).toBe(2);
   });
 
   test("caches different file versions separately", async () => {

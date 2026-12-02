@@ -33,6 +33,10 @@ Avoid clearing cache or forcing uncached Figma requests unless the user asks for
   - Builds chained diffs from selected version to current.
   - Returns `kind: "figma-changes-since"`, `selected`, `current`, `summary`, `warnings`, and `topLevelNodes`.
 
+- `GET /comments.json?version=<id>` | `?before=<id>&after=<id>` | `?since=<ISO>[&until=<ISO>]`
+  - Comments are not versioned; this filters by `created_at` / `resolved_at` in window `(from, to]`.
+  - Returns `kind: "figma-comments-diff"`, `window`, `counts` (commentsAdded, repliesAdded, threadsResolved, threadsTouched), `warnings`, `events[]` with `summary`, `nodeName`, `pageName`, `figmaUrl`.
+
 ## How to answer "what changed in Figma?"
 
 1. Fetch `/versions.json`.

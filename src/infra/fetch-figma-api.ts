@@ -1,5 +1,6 @@
 import type {
   FigmaAPI,
+  GetCommentsResponse,
   GetFileOptions,
   GetFileResponse,
   GetFileVersionsResponse,
@@ -36,14 +37,25 @@ export class FetchFigmaAPI implements FigmaAPI {
       this.accessToken,
     );
   }
+
+  async getComments(): Promise<GetCommentsResponse> {
+    return fetchFigma<GetCommentsResponse>(
+      new URL(`https://api.figma.com/v1/files/${this.fileKey}/comments`),
+      this.accessToken,
+    );
+  }
 }
 
 async function fetchFigma<T>(url: URL, accessToken: string): Promise<T> {
+  const startedAt = Date.now();
   const response = await fetch(url, {
     headers: {
       "X-Figma-Token": accessToken,
     },
   });
+  console.log(
+    `${new Date().toISOString()} figma api ${url.pathname}${url.search} -> ${response.status} in ${Date.now() - startedAt}ms`,
+  );
 
   if (!response.ok) {
     throw new Error(

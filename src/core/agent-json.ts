@@ -13,6 +13,7 @@ import type {
   FigmaDiffValue,
 } from "./figma-diff";
 import type { GetFileVersionsResponse } from "./figma-api";
+import type { CommentsDiffEvent, CommentsDiffResult } from "./comments-diff";
 
 export type AgentJsonOptions = {
   fileKey: string;
@@ -38,6 +39,7 @@ export function buildAgentVersionsJson(
       user: version.user.handle,
       diffUrl: `/diff.json?version=${encodeURIComponent(version.id)}`,
       changesSinceUrl: `/changes-since.json?version=${encodeURIComponent(version.id)}`,
+      commentsSinceUrl: `/comments.json?version=${encodeURIComponent(version.id)}`,
     })),
   };
 }
@@ -281,4 +283,45 @@ function figmaNodeUrl(
   params.set("node-id", nodeId.replaceAll(":", "-"));
 
   return `https://www.figma.com/design/${filePath}?${params.toString()}`;
+}
+
+export function buildAgentCommentsJson(
+  diff: CommentsDiffResult,
+  options: AgentJsonOptions,
+): unknown {
+  const warnings: string[] = [];
+
+  if (diff.unknownNodeCount > 0) {
+    warnings.push(
+      `${diff.unknownNodeCount} event(s) point to nodes not found in the current file at depth 3 (deleted or deeper node); nodeName/pageName is null for them.`,
+    );
+  }
+
+  return {
+    kind: "figma-comments-diff",
+    window: diff.window,
+    counts: diff.counts,
+    totalComments: diff.totalComments,
+    warnings,
+    events: diff.events.map((event) => ({
+      ...event,
+      figmaUrl: event.nodeId === null ? null : figmaNodeUrl(options, event.nodeId),
+      summary: commentSummary(event),
+    })),
+  };
+}
+
+function commentSummary(event: CommentsDiffEvent): string {
+  const where = event.nodeName === null
+    ? event.nodeId ?? "file"
+    : `${event.pageName} / ${event.nodeName}`;
+  const label = event.orderId === null ? "" : ` #${event.orderId}`;
+
+  if (event.event === "resolved") {
+    return `resolved thread${label} on ${where}: ${event.message}`;
+  }
+
+  return event.kind === "reply"
+    ? `${event.user} replied in thread${label} on ${where}: ${event.message}`
+    : `${event.user} commented${label} on ${where}: ${event.message}`;
 }

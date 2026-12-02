@@ -1,9 +1,12 @@
 import { buildChangesSince } from "./changes-since";
+import { diffComments, type CommentsDiffWindow } from "./comments-diff";
+import { renderCommentsView } from "./comments-view";
 import { renderChangesSinceView } from "./changes-since-view";
 import { diffFigmaFiles } from "./figma-diff";
 import type { FigmaAPI } from "./figma-api";
 import {
   buildAgentChangesSinceJson,
+  buildAgentCommentsJson,
   buildAgentDiffJson,
   buildAgentVersionsJson,
 } from "./agent-json";
@@ -212,11 +215,98 @@ export function createFigmaDiffHandler(
       }
     }
 
+    if (url.pathname === "/comments" || url.pathname === "/comments.json") {
+      const wantsJson = url.pathname === "/comments.json";
+      const window = await resolveCommentsWindow(dependencies.figmaAPI, url.searchParams);
+
+      if ("error" in window) {
+        if (wantsJson) {
+          return jsonResponse(
+            { kind: "error", title: window.title, message: window.error },
+            window.status,
+          );
+        }
+
+        return htmlResponse(renderErrorPage(window.title, window.error), window.status);
+      }
+
+      const [comments, currentFile] = await Promise.all([
+        dependencies.figmaAPI.getComments(),
+        dependencies.figmaAPI.getFile({ depth: figmaFileDepth }),
+      ]);
+      const diff = diffComments(comments, window, currentFile);
+      const viewOptions = {
+        fileKey: dependencies.fileKey,
+        fileName: dependencies.fileName,
+      };
+
+      if (wantsJson) {
+        return jsonResponse(buildAgentCommentsJson(diff, viewOptions));
+      }
+
+      return htmlResponse(
+        renderLayoutView({
+          title: "Figma Comments",
+          body: renderCommentsView(diff, viewOptions),
+        }),
+      );
+    }
+
     return htmlResponse(
       renderErrorPage("Not found", `${url.pathname} does not exist.`),
       404,
     );
   };
+}
+
+type CommentsWindowResult =
+  | CommentsDiffWindow
+  | { error: string; title: string; status: number };
+
+async function resolveCommentsWindow(
+  figmaAPI: FigmaAPI,
+  params: URLSearchParams,
+): Promise<CommentsWindowResult> {
+  const now = new Date().toISOString();
+  const since = params.get("since");
+  const until = params.get("until");
+
+  if (since !== null) {
+    if (Number.isNaN(Date.parse(since)) || (until !== null && Number.isNaN(Date.parse(until)))) {
+      return { title: "Invalid date", error: "since/until must be ISO 8601 dates.", status: 400 };
+    }
+    return { from: since, to: until ?? now };
+  }
+
+  const version = params.get("version");
+  const before = params.get("before");
+  const after = params.get("after");
+
+  if (version === null && (before === null || after === null)) {
+    return {
+      title: "Missing window",
+      error: "Comments needs since, version, or before and after query params.",
+      status: 400,
+    };
+  }
+
+  const versions = (await figmaAPI.getFileVersions()).versions;
+  const createdAt = (id: string): string | undefined =>
+    versions.find((item) => item.id === id)?.created_at;
+  const fromId = version ?? before ?? "";
+  const from = createdAt(fromId);
+  const to = version !== null ? now : createdAt(after ?? "");
+
+  if (from === undefined || to === undefined) {
+    const missing = from === undefined ? fromId : after;
+    return {
+      title: "Version not found",
+      error: `Figma version not found: ${missing}`,
+      status: 404,
+    };
+  }
+
+  return { from, to };
 }
 
 export function createFigmaDiffServer(

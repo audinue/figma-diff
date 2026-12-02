@@ -55,6 +55,7 @@ function renderVersionItem(
         <span class="version-list__actions">
           <a href="${href}">Compare with current</a>
           <a href="${changesSinceHref}">Changes since this version</a>
+          <a href="/comments?version=${encodeURIComponent(version.id)}">Comments since this version</a>
         </span>
       </div>
     </li>

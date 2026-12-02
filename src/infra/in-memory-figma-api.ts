@@ -1,5 +1,6 @@
 import type {
   FigmaAPI,
+  GetCommentsResponse,
   GetFileOptions,
   GetFileResponse,
   GetFileVersionsResponse,
@@ -13,12 +14,14 @@ import {
 export type InMemoryFigmaAPIOptions = {
   currentFile?: GetFileResponse;
   versions?: GetFileVersionsResponse;
+  comments?: GetCommentsResponse;
   filesByVersion?: ReadonlyMap<string, GetFileResponse> | Record<string, GetFileResponse>;
 };
 
 export class InMemoryFigmaAPI implements FigmaAPI {
   private readonly currentFile: Promise<GetFileResponse>;
   private readonly versions: Promise<GetFileVersionsResponse>;
+  private readonly comments: GetCommentsResponse;
   private readonly filesByVersion: Promise<ReadonlyMap<string, GetFileResponse>>;
 
   constructor(options: InMemoryFigmaAPIOptions = {}) {
@@ -31,6 +34,7 @@ export class InMemoryFigmaAPI implements FigmaAPI {
         ? Promise.resolve(sampleVersions)
         : Promise.resolve(options.versions);
     this.filesByVersion = buildFilesByVersion(options.filesByVersion);
+    this.comments = options.comments ?? { comments: [] };
   }
 
   async getFile(options: GetFileOptions): Promise<GetFileResponse> {
@@ -48,6 +52,10 @@ export class InMemoryFigmaAPI implements FigmaAPI {
 
   async getFileVersions(): Promise<GetFileVersionsResponse> {
     return this.versions;
+  }
+
+  async getComments(): Promise<GetCommentsResponse> {
+    return this.comments;
   }
 
   async clearFileVersionsCache(): Promise<void> {}

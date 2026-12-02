@@ -79,12 +79,21 @@ curl -sS "http://localhost:3434/diff.json?version=<version-id>"
 curl -sS "http://localhost:3434/changes-since.json?version=<version-id>"
 ```
 
+5. Kalau user nanya comment (baru, reply, resolved) dalam rentang waktu:
+
+```bash
+curl -sS "http://localhost:3434/comments.json?version=<version-id>"
+curl -sS "http://localhost:3434/comments.json?before=<version-id>&after=<version-id>"
+curl -sS "http://localhost:3434/comments.json?since=<ISO>&until=<ISO>"
+```
+
 JSON endpoints:
 
 - `/versions.json`: daftar version, createdAt, user, dan URL JSON lanjutan.
 - `/diff.json?version=<version-id>`: selected version sebagai `before`, current file sebagai `after`.
 - `/diff.json?before=<version-id>&after=<version-id>`: compare dua historical versions.
 - `/changes-since.json?version=<version-id>`: chain perubahan dari selected version sampai current.
+- `/comments.json`: comment yang dibuat / thread yang di-resolve di window `(from, to]` berdasarkan tanggal `created_at` / `resolved_at`. `version` = created_at version sampai sekarang, `before&after` = created_at dua version, `since[&until]` = tanggal ISO langsung. Comment gak di-version Figma, jadi ini filter tanggal, bukan snapshot. Thread yang di-reopen dan siapa yang resolve gak kebaca dari API.
 
 Agent response guidance:
 
@@ -92,7 +101,8 @@ Agent response guidance:
 - Pakai `changedPages[].frames[].changes[].summary` atau `topLevelNodes[].steps[].page.frames[].changes[].summary` untuk penjelasan field-level.
 - Sertakan `figmaUrl`, `beforeFigmaUrl`, atau `afterFigmaUrl` kalau user butuh link inspect.
 - Kalau JSON punya `warnings`, sebutkan apa adanya. Warning stale cache berarti hasil belum boleh diklaim sebagai latest tanpa refresh cache/API.
-- Untuk hemat Figma API, pakai version yang sudah ada di cache kalau cuma eksplorasi. Jangan POST `/clear-versions` kecuali user memang minta refresh daftar version.
+- Untuk hemat Figma API, pakai version yang sudah ada di cache kalau cuma eksplorasi. Jangan POST `/clear-versions` kecuali user memang minta refresh daftar version. `/clear-versions` juga ngehapus cache comments.
+- Tiap request ke Figma ke-log di stdout server (`figma api <path> -> <status> in <ms>`): hitung dari situ berapa request yang kepake.
 - HTML routes (`/versions`, `/diff`, `/changes-since`) tetap buat manusia.
 
 ## Last Check Log
@@ -131,6 +141,10 @@ Tiap selesai ngecek "figma ada yang baru?", catat hasilnya di `last-check.json` 
 - `FigmaAPI` exposes only:
   - `getFile({ version?, depth })`
   - `getFileVersions()`
+  - `getComments()`
+  - optional `clearFileVersionsCache()`
+- Cache key current file = `figma:file:depth<N>:current:<versions[0].id>`, jadi current ke-refetch otomatis begitu daftar versions punya version baru.
+- `diffComments(comments, window, currentFile?)` is a pure function.
 - `/diff` routes request Figma files with `depth=3`.
 - `/diff.json` and `/changes-since.json` routes request Figma files with `depth=3`.
 - `FetchFigmaAPI.getFile()` must pass through the requested `depth`.

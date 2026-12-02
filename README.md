@@ -71,6 +71,7 @@ Endpoint JSON penting:
 - `/versions.json` -> daftar version + `diffUrl` / `changesSinceUrl`.
 - `/diff.json?version=<version-id>` -> summary, changed pages, changed frames, field-level changes, dan Figma links.
 - `/changes-since.json?version=<version-id>` -> grouped timeline perubahan per top-level node.
+- `/comments.json?version=<id>` / `?before=<id>&after=<id>` / `?since=<ISO>&until=<ISO>` -> comment baru, reply, dan thread resolved berdasarkan tanggal. HTML: `/comments?...`.
 
 Cara baca output:
 
