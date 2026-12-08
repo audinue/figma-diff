@@ -4,7 +4,8 @@
   "scripts": {
     "test": "bun test",
     "view-test": "bun scripts/view-test.ts",
-    "server": "bun src/index.ts"
+    "server": "bun src/index.ts",
+    "cli": "bun src/cli.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

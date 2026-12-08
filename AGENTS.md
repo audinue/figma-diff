@@ -53,7 +53,19 @@ bun run view-test
 
 Saat user nanya semacam "figma ada perubahan apa aja?", pakai endpoint JSON dulu, bukan scrape HTML.
 
-Recommended flow:
+Recommended flow (atau pakai CLI di bawah, hasilnya sama persis dengan endpoint JSON):
+
+CLI (tanpa nyalain server, output JSON ke stdout, log Figma API ke stderr):
+
+```bash
+bun src/cli.ts versions
+bun src/cli.ts diff --version <id>
+bun src/cli.ts diff --before <id> --after <id>
+bun src/cli.ts changes-since --version <id>
+bun src/cli.ts comments --version <id> | --before <id> --after <id> | --since <ISO> [--until <ISO>]
+bun src/cli.ts refresh
+```
+
 
 1. Start server lokal:
 

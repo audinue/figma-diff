@@ -15,6 +15,19 @@ Default port is 3000 if `PORT` is not set.
 The live server uses SQLite cache at `figma-cache.sqlite` through `CachedFigmaAPI`.
 Avoid clearing cache or forcing uncached Figma requests unless the user asks for a refresh.
 
+## CLI
+
+Same JSON as the endpoints, no server needed (stdout = JSON, stderr = Figma API log):
+
+```bash
+bun src/cli.ts versions
+bun src/cli.ts diff --version <id>
+bun src/cli.ts diff --before <id> --after <id>
+bun src/cli.ts changes-since --version <id>
+bun src/cli.ts comments --version <id> | --before <id> --after <id> | --since <ISO> [--until <ISO>]
+bun src/cli.ts refresh
+```
+
 ## JSON endpoints
 
 - `GET /versions.json`
