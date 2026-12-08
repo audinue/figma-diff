@@ -78,7 +78,7 @@ const note = [
 
 const entry: Check = {
   checkedAt,
-  fileName: process.env.FIGMA_FILE_NAME,
+  fileName: diff?.summary?.after?.name ?? lastCheck?.fileName ?? process.env.FIGMA_FILE_NAME,
   latestVersionId: latest.id,
   latestVersionCreatedAt: latest.createdAt,
   latestVersionUser: latest.user,
