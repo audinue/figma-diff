@@ -119,6 +119,8 @@ Agent response guidance:
 
 ## Last Check Log
 
+Cara cepat: `bun check.ts` (bisa dari folder mana aja). Dia refresh versions + comments, baca `last-check.json`, compare sejak `latestVersionId` terakhir (atau dua version terbaru kalau gak ada yang baru), ambil comment sejak `checkedAt` terakhir, lalu otomatis append entry baru. Output JSON: `lastCheck`, `hasNewVersion`, `newVersions`, `diff`, `comments`, `logged`. `--no-refresh` buat skip refresh cache.
+
 Tiap selesai ngecek "figma ada yang baru?", catat hasilnya di `last-check.json` (root repo, di-gitignore karena isinya metadata file Figma private).
 
 - Sebelum ngecek, baca `last-check.json` kalau ada. Sebut ke user kapan terakhir dicek dan version apa yang waktu itu jadi latest.
